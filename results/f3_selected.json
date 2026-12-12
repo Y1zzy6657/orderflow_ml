@@ -1,0 +1,18 @@
+{
+  "selected_on": "2023-11-08 ~ 2023-11-21",
+  "criterion": "mean daily out-of-sample R2 of ridge",
+  "by_horizon": {
+    "1": {
+      "k": 7,
+      "lam": 0.1
+    },
+    "10": {
+      "k": 7,
+      "lam": 0.1
+    },
+    "60": {
+      "k": 7,
+      "lam": 0.1
+    }
+  }
+}
