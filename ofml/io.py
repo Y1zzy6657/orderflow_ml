@@ -47,3 +47,14 @@ def load_trades(day: dt.date) -> "dict[str, np.ndarray]":
     if len(out["ts"]) > 1 and not (np.diff(out["ts"]) >= 0).all():
         raise ValueError(f"{day} 的成交时间戳有倒退")
     return out
+
+
+def load_mid_ticks(day: dt.date) -> "tuple[np.ndarray, np.ndarray]":
+    """一天的逐条中间价 (ts, mid)，按时间排好。只读需要的列，比 load_book 省一半内存；算 markout 用。"""
+    t = pq.read_table(book_path(day), columns=["update_id", "ts", "bid_px", "ask_px"])
+    uid, ts = t["update_id"].to_numpy(), t["ts"].to_numpy()
+    mid = (t["bid_px"].to_numpy() + t["ask_px"].to_numpy()) / 2
+    if not (np.diff(uid) > 0).all():
+        order = np.argsort(uid, kind="stable")
+        ts, mid = ts[order], mid[order]
+    return ts, mid

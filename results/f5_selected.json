@@ -1,0 +1,8 @@
+{
+  "selected_on": "2023-11-08 ~ 2023-11-21",
+  "criterion": "mean net PnL per episode (maker fee 2 bps)",
+  "gamma": 0.001,
+  "model": "ridge",
+  "h": 10,
+  "alpha": 1.0
+}

@@ -97,3 +97,20 @@ def bootstrap_mean_ci(values_by_block: "list[np.ndarray]", n_boot: int = 10_000,
     boot = sums[idx].sum(axis=1) / counts[idx].sum(axis=1)
     lo, hi = np.quantile(boot, [(1 - level) / 2, 1 - (1 - level) / 2])
     return point, float(lo), float(hi)
+
+
+def bootstrap_diff_of_means(sum_a, cnt_a, sum_b, cnt_b, n_boot: int = 10_000, seed: int = 0,
+                            level: float = 0.95) -> "tuple[float, float, float]":
+    """两组观测的均值之差 mean(a) − mean(b) 的按块自助法区间。
+
+    输入是每个块（每天）里两组各自的"总和"和"个数"；两组在同一天里一起被抽到（配对）。
+    用在 markout 上：a、b 是两种策略各自的成交，笔数不同，所以不能逐笔相减，只能比较均值。
+    """
+    sum_a, cnt_a = np.asarray(sum_a, dtype=np.float64), np.asarray(cnt_a, dtype=np.float64)
+    sum_b, cnt_b = np.asarray(sum_b, dtype=np.float64), np.asarray(cnt_b, dtype=np.float64)
+    point = float(sum_a.sum() / cnt_a.sum() - sum_b.sum() / cnt_b.sum())
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(sum_a), size=(n_boot, len(sum_a)))
+    boot = sum_a[idx].sum(axis=1) / cnt_a[idx].sum(axis=1) - sum_b[idx].sum(axis=1) / cnt_b[idx].sum(axis=1)
+    lo, hi = np.quantile(boot, [(1 - level) / 2, 1 - (1 - level) / 2])
+    return point, float(lo), float(hi)
