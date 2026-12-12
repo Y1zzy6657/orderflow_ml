@@ -36,13 +36,13 @@ English: [README.md](README.md)
 | 日期 | 问题 | 处理 |
 |---|---|---|
 | 2023-11-21 | 原始报价文件把当天的两段数据交错写在一起，1137 万行顺序错乱 | 读取时按 `update_id` 排序；排序后时间戳不再倒退，也没有重复的 id |
-| 2024-03-08 | 报价从 16:03:07 UTC 起中断 66 分钟，成交没有中断 | 窗口 $[t-30\text{s},\ t+60\text{s}]$ 碰到超过 10 秒的报价中断的格点标为无效；回放时排除 3 个小时的 episode |
+| 2024-03-08 | 报价从 16:03:07 UTC 起中断 66 分钟，成交没有中断 | 窗口 $[t-30, t+60]$ 秒 碰到超过 10 秒的报价中断的格点标为无效；回放时排除 3 个小时的 episode |
 
 其余都干净：没有 bid ≥ ask 的行，没有价格或数量 ≤ 0 的行，35 天的成交 id 全部连续；除了报价中断那天，每天都有 99% 以上的成交方向与当时的盘口一致。
 
 ## 特征和目标
 
-格点步长 $\Delta = 1\text{s}$。目标是中间价收益（bps）：$r_{t,h} = 10^4\,(m_{t+h}/m_t - 1)$，$h \in \{1, 10, 60\}$ 秒。
+格点步长 $\Delta = 1$ 秒。目标是中间价收益（bps）：$r_{t,h} = 10^4 (m_{t+h}/m_t - 1)$，$h \in \lbrace 1, 10, 60 \rbrace$ 秒。
 
 | 特征 | 窗口 | 含义 |
 |---|---|---|
@@ -57,7 +57,7 @@ English: [README.md](README.md)
 
 **无前视**是用单元测试保证的：把时刻 $t$ 之后的全部报价和成交换成随机数，或者直接删掉，$t$ 及以前的所有特征逐位相同（[tests/test_features.py](tests/test_features.py)、[tests/test_dataset.py](tests/test_dataset.py)）。按天滚动的切分和做市回放也各有同类测试。
 
-**OFI 正确性检查。** 同期回归 $\Delta m_{[t-w,t]} = \beta\,\mathrm{OFI}_{[t-w,t]} + \varepsilon$ 在 2023 年 11 月上每天的 $R^2$ 均值为 0.37（1 秒）、0.43（5 秒）、0.44（30 秒），复现了论文的结论：价格变化和 OFI 近似成线性。
+**OFI 正确性检查。** 同期回归 $\Delta m_{[t-w,t]} = \beta \mathrm{OFI}_{[t-w,t]} + \varepsilon$ 在 2023 年 11 月上每天的 $R^2$ 均值为 0.37（1 秒）、0.43（5 秒）、0.44（30 秒），复现了论文的结论：价格变化和 OFI 近似成线性。
 
 ![ofi](figures/f2_ofi_contemporaneous.png)
 
@@ -107,7 +107,7 @@ English: [README.md](README.md)
 
 在 Avellaneda–Stoikov 的保留价里加一项：
 
-$$ r_t = m_t + \alpha\,\hat r_{t,h}\,\frac{m_t}{10^4} - q_t\,\gamma\,\sigma^2\,(T - t) $$
+$$ r_t = m_t + \alpha \hat r_{t,h} \frac{m_t}{10^4} - q_t \gamma \sigma^2 (T - t) $$
 
 $\alpha = 0$ 就是原来的策略。每秒重新报价一次。成交规则沿用 market-making-sim：真实的主动单成交价到达或越过挂单价，就算成交。只挂单不吃单，每笔 1 个单位，每小时结束时按中间价平掉库存。$\sigma$ 和 $k$ 用前一天的数据估计。$\gamma$ 固定为 $10^{-3}$，不调。模型、$h$ 和 $\alpha$ 在验证段上按"扣 maker 费后的 PnL"选择，选中的是 Ridge、$h = 10$ 秒、$\alpha = 1$。
 

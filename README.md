@@ -42,7 +42,7 @@ Everything else is clean: no row with bid ≥ ask, no non-positive price or size
 
 ## Features and targets
 
-Grid step Δ = 1 s. The target is the mid-price return in bps, $r_{t,h} = 10^4\,(m_{t+h}/m_t - 1)$ for $h \in \{1, 10, 60\}$ s.
+Grid step Δ = 1 s. The target is the mid-price return in bps, $r_{t,h} = 10^4 (m_{t+h}/m_t - 1)$ for $h \in \lbrace 1, 10, 60 \rbrace$ s.
 
 | Feature | Windows | Meaning |
 |---|---|---|
@@ -57,7 +57,7 @@ Grid step Δ = 1 s. The target is the mid-price return in bps, $r_{t,h} = 10^4\,
 
 **No look-ahead** is enforced by unit tests, not by inspection: replacing every quote and trade after time t with random values, or deleting them, leaves all features at or before t bit-for-bit identical ([tests/test_features.py](tests/test_features.py), [tests/test_dataset.py](tests/test_dataset.py)). The same kind of test covers the walk-forward split and the market-making replay.
 
-**OFI sanity check.** The contemporaneous regression $\Delta m_{[t-w,t]} = \beta\,\mathrm{OFI}_{[t-w,t]} + \varepsilon$ on November 2023 gives a mean daily R² of 0.37 (1 s), 0.43 (5 s) and 0.44 (30 s), reproducing the paper's finding that price changes are close to linear in OFI.
+**OFI sanity check.** The contemporaneous regression $\Delta m_{[t-w,t]} = \beta \mathrm{OFI}_{[t-w,t]} + \varepsilon$ on November 2023 gives a mean daily R² of 0.37 (1 s), 0.43 (5 s) and 0.44 (30 s), reproducing the paper's finding that price changes are close to linear in OFI.
 
 ![ofi](figures/f2_ofi_contemporaneous.png)
 
@@ -107,7 +107,7 @@ No. On the test days the largest $|\hat r|$ is 1.3 bps at 1 s, 2.1 bps at 10 s a
 
 The reservation price of Avellaneda–Stoikov gets one extra term:
 
-$$ r_t = m_t + \alpha\,\hat r_{t,h}\,\frac{m_t}{10^4} - q_t\,\gamma\,\sigma^2\,(T - t) $$
+$$ r_t = m_t + \alpha \hat r_{t,h} \frac{m_t}{10^4} - q_t \gamma \sigma^2 (T - t) $$
 
 With α = 0 this is the original strategy. Quotes are refreshed every second. The fill rule is the one from market-making-sim: a resting order is filled when a real aggressive trade prints at or through its price. Orders are passive only, one unit per fill, with inventory flattened at the mid-price at the end of each hour. σ and k come from the previous day's data. γ is fixed at 10⁻³ and not tuned. The model, the horizon and α were chosen on validation days by PnL after the maker fee, which selected Ridge, h = 10 s, α = 1.
 
