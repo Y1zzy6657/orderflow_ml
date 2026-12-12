@@ -65,19 +65,22 @@ class RidgeModel:
             return Z @ self.coef + self.intercept
 
 
-LGB_DEFAULTS = dict(objective="regression", learning_rate=0.05, n_estimators=200, num_leaves=31,
-                    min_child_samples=500, subsample=0.8, subsample_freq=1, colsample_bytree=0.8,
-                    reg_lambda=1.0, max_bin=255, n_jobs=-1, verbose=-1, random_state=0)
+LGB_DEFAULTS = dict(objective="regression", learning_rate=0.05, num_leaves=31, min_data_in_leaf=500,
+                    bagging_fraction=0.8, bagging_freq=1, feature_fraction=0.8, lambda_l2=1.0, max_bin=255,
+                    num_threads=0, verbose=-1, seed=0)
 
 
 class LGBModel:
-    def __init__(self, **params):
+    """LightGBM 回归（平方损失）。n_estimators 是树的棵数，其余参数直接传给 LightGBM。"""
+
+    def __init__(self, n_estimators: int = 200, **params):
+        self.n_estimators = n_estimators
         self.params = {**LGB_DEFAULTS, **params}
 
     def fit(self, X, y):
         import lightgbm as lgb          # 用到时才导入：没装 LightGBM 也能跑 F1–F3
-        self.model = lgb.LGBMRegressor(**self.params)
-        self.model.fit(np.asarray(X, dtype=np.float32), np.asarray(y, dtype=np.float32))
+        data = lgb.Dataset(np.asarray(X, dtype=np.float32), label=np.asarray(y, dtype=np.float32))
+        self.model = lgb.train(self.params, data, num_boost_round=self.n_estimators)
         return self
 
     def predict(self, X):

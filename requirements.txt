@@ -1,0 +1,10 @@
+# Python 3.9+
+numpy>=2.0
+pandas>=2.2
+pyarrow>=17
+scipy>=1.13
+matplotlib>=3.9
+lightgbm>=4.5
+pytest>=8
+# 只在 macOS 且没有 Homebrew 的 libomp 时需要（scripts/fix_lightgbm_macos.sh 借用它自带的 libomp）：
+scikit-learn>=1.5

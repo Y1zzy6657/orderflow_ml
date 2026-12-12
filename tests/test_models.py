@@ -199,3 +199,33 @@ def test_walk_forward_metrics_and_predictions():
     assert len(p) == 400 and np.isfinite(p).all()
     with pytest.raises(ValueError):
         walk_forward(tables, 2, lambda h: ZeroModel(), ["a", "b"], test_days=[days[1]], days=days)
+
+
+def test_lgb_model_learns_a_nonlinear_signal():
+    pytest.importorskip("lightgbm")
+    from ofml.models import LGBModel
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(20_000, 4))
+    y = np.where(X[:, 0] * X[:, 1] > 0, 1.0, -1.0) + rng.normal(0, 0.5, 20_000)      # 纯交互项，线性模型学不到
+    Xt = rng.normal(size=(5_000, 4))
+    yt = np.where(Xt[:, 0] * Xt[:, 1] > 0, 1.0, -1.0)
+    lgb_pred = LGBModel(n_estimators=100, min_data_in_leaf=50).fit(X, y).predict(Xt)
+    ridge_pred = RidgeModel().fit(X, y).predict(Xt)
+    assert r2_oos(yt, lgb_pred) > 0.8
+    assert r2_oos(yt, ridge_pred) < 0.05
+    again = LGBModel(n_estimators=100, min_data_in_leaf=50).fit(X, y).predict(Xt)
+    assert np.array_equal(lgb_pred, again)                       # 固定随机种子，结果可复现
+
+
+def test_bootstrap_diff_of_means():
+    from ofml.evaluate import bootstrap_diff_of_means
+    rng = np.random.default_rng(0)
+    days = 30
+    a = [rng.normal(-0.5, 1.0, rng.integers(200, 400)) for _ in range(days)]       # 策略 a：每笔平均 −0.5
+    b = [rng.normal(-1.0, 1.0, rng.integers(300, 600)) for _ in range(days)]       # 策略 b：每笔平均 −1.0
+    args = ([x.sum() for x in a], [len(x) for x in a], [x.sum() for x in b], [len(x) for x in b])
+    point, lo, hi = bootstrap_diff_of_means(*args)
+    assert point == pytest.approx(np.concatenate(a).mean() - np.concatenate(b).mean())
+    assert lo < 0.5 < hi and lo > 0.4 and hi < 0.6                                 # 真值 0.5 在区间内，区间不含 0
+    same = bootstrap_diff_of_means(args[0], args[1], args[0], args[1])
+    assert same == (0.0, 0.0, 0.0)

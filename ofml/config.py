@@ -26,6 +26,15 @@ HORIZONS = (1, 10, 60)      # 预测步长 h（秒）
 WINDOWS = (1, 5, 30)        # 特征回看窗口 w（秒）
 DAY_MS = 86_400_000
 
+# Binance USDⓈ-M 合约普通用户的手续费率，单位 bps（1 bps = 0.01%）：maker 0.02%，taker 0.05%。
+# 来源：Binance 官网帮助文档 "Binance Futures Fee Structure & Fee Calculations"
+#   https://www.binance.com/en/support/faq/detail/360033544231
+# 里 USDⓈ-M 一节的算例（"a Regular User's maker fee is 0.02% and ... taker fee is 0.05%"，2026-12-11 查阅）。
+# 官网的费率表页面 https://www.binance.com/en/fee/futureFee 当天打开显示 "No records found"，没能直接核对表格。
+# 用 BNB 付手续费再打九折；高等级做市商的 maker 费率更低，这里按最保守的普通用户算。
+MAKER_FEE_BPS = 2.0
+TAKER_FEE_BPS = 5.0
+
 
 def day_start_ms(day: dt.date) -> int:
     """这一天 UTC 00:00:00 的 Unix 毫秒。"""
