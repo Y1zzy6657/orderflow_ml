@@ -1,12 +1,16 @@
-# orderflow_ml — short-horizon price prediction from order flow, plugged into a market maker
+# Predicting BTC price moves from order flow
+
+![Out-of-sample R² was 6.1% at one second, 1.7% at ten seconds and 0.3% at sixty seconds on 14 test days.](docs/research-cover.png)
+
+[Prediction results](#prediction-results) · [Market-making replay](#plugging-the-signal-into-a-market-maker) · [Reproduce](#reproduce) · [中文说明](README.zh-CN.md)
+
+**Does a better forecast pay for trading costs?** I tested two uses for the signal on Binance BTCUSDT perpetual data. One takes liquidity. The other adjusts an [Avellaneda–Stoikov market maker's quotes](https://github.com/Y1zzy6657/market-making-sim).
 
 **Signal.** On 14 unseen test days (BTCUSDT perpetual, March 2024), top-of-book and trade-flow features predict the next mid-price move with out-of-sample R² of **6.1% at 1 s** (LightGBM), **1.7% at 10 s** and **0.3% at 60 s** (Ridge), measured against a zero forecast.
 
-**Not tradable as a taker.** The largest predicted move is 1–2 bps at 1–10 s, against 10 bps of round-trip taker fees; trading on the forecast earns under 0.7 bps gross per trade.
+**Taking liquidity.** The largest predicted move is 1–2 bps at 1–10 s, against 10 bps of round-trip taker fees; trading on the forecast earns under 0.7 bps gross per trade.
 
-**Useful, but not enough, as a quote skew.** Shifting an Avellaneda–Stoikov market maker's reservation price by the 10 s forecast cuts the 10 s markout from **−0.74 to −0.58 bps per fill** (+0.16, 95% CI +0.11 to +0.23) and improves hourly PnL by **+78 bps × units** before fees (CI +47 to +111), yet the replayed strategy still loses money: −280 per hour before fees and −1,229 after the 2 bps maker fee.
-
-中文版：[README.zh-CN.md](README.zh-CN.md)
+**Adjusting quotes.** Shifting an Avellaneda–Stoikov market maker's reservation price by the 10 s forecast cuts the 10 s markout from **−0.74 to −0.58 bps per fill** (+0.16, 95% CI +0.11 to +0.23) and improves hourly PnL by **+78 bps × units** before fees (CI +47 to +111), yet the replayed strategy still loses money: −280 per hour before fees and −1,229 after the 2 bps maker fee.
 
 ![summary](figures/summary.png)
 
